@@ -21,14 +21,14 @@
 
 mod error;
 mod fetch;
+mod month;
 mod public;
 mod school;
 mod text;
 
-pub use chrono::Month;
-
 pub use error::Error;
 pub use fetch::{Fetch, HttpFetcher, Page};
+pub use month::Month;
 pub use public::{
     Data, Entries, Holiday, HolidayKind, MalaysiaHoliday, MonthGroup, Regional, Response,
     YearCollection,

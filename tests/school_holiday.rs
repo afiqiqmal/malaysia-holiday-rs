@@ -1,6 +1,6 @@
 mod support;
 
-use chrono::NaiveDate;
+use jiff::civil::Date;
 use malaysia_holiday::{
     Error, MalaysiaSchoolHoliday, REGIONS, SchoolData, SchoolResponse, StateSchoolHoliday,
 };
@@ -17,7 +17,7 @@ fn states(response: &SchoolResponse) -> &[StateSchoolHoliday] {
     }
 }
 
-fn date(text: &str) -> NaiveDate {
+fn date(text: &str) -> Date {
     text.parse().unwrap()
 }
 
@@ -85,7 +85,7 @@ async fn each_state_has_school_holidays() {
             for holiday in &data.collection {
                 assert!(holiday.states.iter().any(|s| s == state));
                 assert_eq!(
-                    holiday.start_date.format("%Y").to_string(),
+                    holiday.start_date.strftime("%Y").to_string(),
                     year.to_string()
                 );
             }
@@ -100,7 +100,7 @@ async fn fallback_excluded_state() {
         .get()
         .await
         .unwrap();
-    let starts = |index: usize| -> Vec<NaiveDate> {
+    let starts = |index: usize| -> Vec<Date> {
         states(&response)[index]
             .collection
             .iter()

@@ -1,6 +1,6 @@
 [package]
 name = "malaysia-holiday"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 description = "Retrieve Malaysian public and school holiday dates"
 license = "MIT"
@@ -12,8 +12,8 @@ categories = ["date-and-time", "web-programming"]
 exclude = ["tests/fixtures"]
 
 [dependencies]
-chrono = { version = "0.4.45", features = ["serde"] }
 regex = "1.13.2"
+jiff = { version = "1.1.1", features = ["serde"] }
 reqwest = "0.13.5"
 scraper = "0.29.0"
 serde = { version = "1.0.230", features = ["derive"] }

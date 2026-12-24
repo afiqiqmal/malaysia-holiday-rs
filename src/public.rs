@@ -1,11 +1,11 @@
 //! Public holidays from officeholidays.com.
 
-use chrono::{Datelike, Local, Month, NaiveDate};
+use jiff::{ZonedDateTime, civil::Date};
 use scraper::{ElementRef, Html, Selector};
 use serde::ser::{Serialize, SerializeStruct, Serializer};
 
 use crate::text::{child_elements, normalized_text, parse_month_day_year, php_trim, raw_text};
-use crate::{Developer, Error, Fetch, HttpFetcher, canonical_region};
+use crate::{Developer, Error, Fetch, HttpFetcher, Month, canonical_region};
 
 const BASE_URL: &str = "https://www.officeholidays.com/countries/malaysia";
 
@@ -93,7 +93,7 @@ impl<F: Fetch> MalaysiaHoliday<F> {
     /// A failed request returns an error.
     pub async fn get(&self) -> Result<Response, Error> {
         let years = if self.years.is_empty() {
-            vec![Local::now().year()]
+            vec![i32::from(ZonedDateTime::now().year())]
         } else {
             self.years.clone()
         };
@@ -176,7 +176,7 @@ impl<F: Fetch> MalaysiaHoliday<F> {
         };
 
         if let Some(month) = self.month {
-            holidays.retain(|holiday| holiday.date.month() == month.number_from_month());
+            holidays.retain(|holiday| holiday.date.month() == month.number() as i8);
         } else if self.group_by_month {
             let mut groups: Vec<MonthGroup> = Vec::new();
 
@@ -218,7 +218,7 @@ fn holiday(row: ElementRef<'_>, year: i32) -> Option<Holiday> {
     let first_line = php_trim(&raw).split('\n').next().unwrap_or_default();
     let date = parse_month_day_year(&format!("{first_line} {year}")).or_else(|| {
         let child = child_elements(cells[1]).into_iter().next()?;
-        NaiveDate::parse_from_str(&normalized_text(child), "%Y-%m-%d").ok()
+        Date::strptime("%Y-%m-%d", normalized_text(child)).ok()
     })?;
 
     let class = row.value().attr("class").map(php_trim).unwrap_or_default();
@@ -226,8 +226,8 @@ fn holiday(row: ElementRef<'_>, year: i32) -> Option<Holiday> {
     Some(Holiday {
         day: normalized_text(cells[0]),
         date,
-        date_formatted: date.format("%d %B %Y").to_string(),
-        month: date.format("%B").to_string(),
+        date_formatted: date.strftime("%d %B %Y").to_string(),
+        month: date.strftime("%B").to_string(),
         name: normalized_text(cells[2]),
         description: normalized_text(cells[3]),
         kind: HolidayKind::from_class(class),
@@ -286,7 +286,7 @@ pub struct Holiday {
     /// Weekday as listed, e.g. `"Thursday"`.
     pub day: String,
     /// Serialized as `YYYY-MM-DD`.
-    pub date: NaiveDate,
+    pub date: Date,
     /// e.g. `"01 January 2026"`.
     pub date_formatted: String,
     /// e.g. `"January"`.

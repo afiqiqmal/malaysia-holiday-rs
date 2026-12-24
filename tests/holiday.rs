@@ -132,8 +132,8 @@ async fn crawled_data_is_valid() {
 
         for holiday in holidays {
             assert!(!holiday.name.is_empty());
-            assert_eq!(holiday.date.format("%Y").to_string(), "2026");
-            assert_eq!(holiday.date.format("%A").to_string(), holiday.day);
+            assert_eq!(holiday.date.strftime("%Y").to_string(), "2026");
+            assert_eq!(holiday.date.strftime("%A").to_string(), holiday.day);
             assert_ne!(holiday.kind, HolidayKind::Unknown, "{}", holiday.name);
         }
 

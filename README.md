@@ -54,7 +54,7 @@ Holidays are read from publicholidays.com.my, which shows only the current acade
 ## Differences from the PHP package
 
 - With no state selected, `get()` returns the nationwide list (PHP returns an empty list unless `fromAllState()` is called).
-- Months are given as `chrono::Month` (re-exported as `Month`) instead of a name or number.
+- Months are given as `Month` instead of a name or number.
 - Failures return `Err` instead of `['status' => false, 'message' => ...]`.
 
 ## Tests

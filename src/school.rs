@@ -2,7 +2,7 @@
 
 use std::sync::LazyLock;
 
-use chrono::{Datelike, Local, NaiveDate};
+use jiff::{ZonedDateTime, civil::Date};
 use regex::Regex;
 use scraper::{ElementRef, Html, Selector};
 
@@ -95,7 +95,9 @@ impl<F: Fetch> MalaysiaSchoolHoliday<F> {
     /// Returns [`Error::NotPublished`] when neither source lists the year, or the last request
     /// error when both sources fail. An unknown state is reported in [`SchoolResponse::error_messages`].
     pub async fn get(&self) -> Result<SchoolResponse, Error> {
-        let year = self.year.unwrap_or_else(|| Local::now().year());
+        let year = self
+            .year
+            .unwrap_or_else(|| i32::from(ZonedDateTime::now().year()));
         let fallback_url = format!("{FALLBACK_URL}{year}/");
         let mut last_error = None;
         let mut failed = 0;
@@ -348,9 +350,9 @@ fn parse_row(row: ElementRef<'_>, states: &[String], kind: &str) -> Option<Schoo
         name: normalized_text(cells[0]),
         start_date: start,
         end_date: end,
-        start_day: start.format("%A").to_string(),
-        end_day: end.map(|end| end.format("%A").to_string()),
-        total_days: end.map_or(0, |end| (end - start).num_days() + 1),
+        start_day: start.strftime("%A").to_string(),
+        end_day: end.map(|end| end.strftime("%A").to_string()),
+        total_days: end.map_or(0, |end| i64::from((end - start).get_days()) + 1),
         is_holiday: end.is_some(),
         kind: if end.is_some() {
             kind
@@ -398,9 +400,9 @@ fn parse_fallback_row(
     Some(SchoolHoliday {
         start_date: start,
         end_date: Some(end),
-        start_day: start.format("%A").to_string(),
-        end_day: Some(end.format("%A").to_string()),
-        total_days: (end - start).num_days() + 1,
+        start_day: start.strftime("%A").to_string(),
+        end_day: Some(end.strftime("%A").to_string()),
+        total_days: i64::from((end - start).get_days()) + 1,
         is_holiday: true,
         kind: kind.to_string(),
         states,
@@ -408,7 +410,7 @@ fn parse_fallback_row(
     })
 }
 
-fn parse_date(text: &str) -> Option<NaiveDate> {
+fn parse_date(text: &str) -> Option<Date> {
     parse_day_month_year(DATE.find(text)?.as_str())
 }
 
@@ -469,7 +471,7 @@ fn published_year(groups: &[Group]) -> Option<i32> {
     groups
         .iter()
         .find_map(|group| group.collection.first())
-        .map(|holiday| holiday.start_date.year())
+        .map(|holiday| i32::from(holiday.start_date.year()))
 }
 
 /// Result of [`MalaysiaSchoolHoliday::get`]. Serializes to the same JSON as the PHP package.
@@ -514,9 +516,9 @@ pub struct StateSchoolHoliday {
 pub struct SchoolHoliday {
     pub name: String,
     /// Serialized as `YYYY-MM-DD`.
-    pub start_date: NaiveDate,
+    pub start_date: Date,
     /// `None` for a school session row.
-    pub end_date: Option<NaiveDate>,
+    pub end_date: Option<Date>,
     /// Weekday, e.g. `"Friday"`.
     pub start_day: String,
     pub end_day: Option<String>,
