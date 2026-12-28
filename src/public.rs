@@ -159,7 +159,15 @@ impl<F: Fetch> MalaysiaHoliday<F> {
         let mut collection = Vec::with_capacity(years.len());
 
         for &year in years {
-            let page = self.fetcher.fetch(&format!("{base}/{year}")).await?;
+            let url = format!("{base}/{year}");
+            let page = self.fetcher.fetch(&url).await?;
+
+            if page.status != 200 {
+                return Err(Error::Status {
+                    url,
+                    status: page.status,
+                });
+            }
 
             collection.push(YearCollection {
                 year,

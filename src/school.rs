@@ -18,6 +18,8 @@ static DATE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"[0-9]{1,2} [A-Za-z]{3,9} [0-9]{4}").expect("valid regex"));
 static EXCEPT: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?i)\b(?:except|kecuali)\b").expect("valid regex"));
+static ONLY: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?i)\b(?:only|sahaja)\b").expect("valid regex"));
 static FALLBACK_GROUP: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^Kumpulan [A-Z]\b").expect("valid regex"));
 /// State names and aliases as whole words: (pattern, name).
@@ -441,21 +443,24 @@ fn resolve_states(text: &str, groups: &[Group], default: &[String]) -> Vec<Strin
         .collect()
 }
 
+/// "Kumpulan A" is every state in the group, "Kumpulan A (Kedah only)" is Kedah.
 fn states_in(text: &str, groups: &[Group]) -> Vec<String> {
     let lowered = text.to_lowercase();
-    let mut states: Vec<String> = groups
+    let mut states: Vec<String> = STATE_NAMES
         .iter()
-        .filter(|group| lowered.contains(&group.group.to_lowercase()))
-        .flat_map(|group| group.states.iter().cloned())
+        .filter(|(pattern, _)| pattern.is_match(text))
+        .filter_map(|(_, name)| canonical_region(name).ok())
+        .map(str::to_string)
         .collect();
 
-    states.extend(
-        STATE_NAMES
-            .iter()
-            .filter(|(pattern, _)| pattern.is_match(text))
-            .filter_map(|(_, name)| canonical_region(name).ok())
-            .map(str::to_string),
-    );
+    if states.is_empty() || !ONLY.is_match(text) {
+        states.extend(
+            groups
+                .iter()
+                .filter(|group| lowered.contains(&group.group.to_lowercase()))
+                .flat_map(|group| group.states.iter().cloned()),
+        );
+    }
 
     let mut unique = Vec::with_capacity(states.len());
     for state in states {

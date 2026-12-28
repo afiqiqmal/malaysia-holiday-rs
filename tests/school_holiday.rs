@@ -2,7 +2,8 @@ mod support;
 
 use jiff::civil::Date;
 use malaysia_holiday::{
-    Error, MalaysiaSchoolHoliday, REGIONS, SchoolData, SchoolResponse, StateSchoolHoliday,
+    Error, Fetch, MalaysiaHoliday, MalaysiaSchoolHoliday, Page, REGIONS, SchoolData,
+    SchoolResponse, StateSchoolHoliday,
 };
 use support::Fixtures;
 
@@ -132,4 +133,54 @@ async fn unpublished_year() {
     let error = school(2099).get().await.unwrap_err();
 
     assert!(matches!(error, Error::NotPublished(2099)), "{error}");
+}
+
+struct OnePage(u16, &'static str);
+
+impl Fetch for OnePage {
+    async fn fetch(&self, _url: &str) -> Result<Page, Error> {
+        Ok(Page {
+            status: self.0,
+            body: self.1.to_string(),
+        })
+    }
+}
+
+#[tokio::test]
+async fn festive_holiday_for_some_states_only() {
+    let page = include_str!("fixtures/festive-holiday-for-some-states.html");
+    let response = MalaysiaSchoolHoliday::with_fetcher(OnePage(200, page))
+        .year(2027)
+        .from_states(["Kedah", "Kelantan", "Terengganu", "Selangor"])
+        .get()
+        .await
+        .unwrap();
+    let starts: Vec<Vec<Date>> = states(&response)
+        .iter()
+        .map(|state| state.collection.iter().map(|h| h.start_date).collect())
+        .collect();
+
+    assert_eq!(
+        starts,
+        [
+            [date("2027-02-09")],
+            [date("2027-02-06")],
+            [date("2027-02-06")],
+            [date("2027-02-05")]
+        ]
+    );
+}
+
+#[tokio::test]
+async fn missing_public_holiday_page_is_an_error() {
+    let error = MalaysiaHoliday::with_fetcher(OnePage(404, ""))
+        .year(2099)
+        .get()
+        .await
+        .unwrap_err();
+
+    assert!(
+        matches!(error, Error::Status { status: 404, .. }),
+        "{error}"
+    );
 }
